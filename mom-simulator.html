@@ -1,0 +1,170 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Mom Simulator</title>
+<style>
+  html,body{margin:0;height:100%;overflow:hidden;background:#0b0b14;font-family:"Segoe UI",system-ui,-apple-system,sans-serif;color:#fff;user-select:none}
+  canvas{display:block}
+  .hidden{display:none!important}
+  kbd{background:rgba(255,255,255,.2);border-radius:5px;padding:1px 7px;font-family:inherit;font-weight:700;font-size:.92em}
+  #title{position:fixed;inset:0;z-index:40;display:flex;flex-direction:column;align-items:center;justify-content:center;overflow:auto;
+    background:radial-gradient(ellipse at 50% 30%,rgba(255,179,122,.92) 0%,rgba(232,112,90,.9) 30%,rgba(91,42,110,.92) 70%,rgba(29,16,51,.96) 100%);}
+  #title h1{font-size:clamp(48px,9vw,116px);margin:0;letter-spacing:2px;font-weight:900;
+    background:linear-gradient(180deg,#fff,#ffe1c4);-webkit-background-clip:text;background-clip:text;color:transparent;
+    filter:drop-shadow(0 6px 0 #7a2d4f) drop-shadow(0 14px 24px rgba(0,0,0,.45));transform:rotate(-3deg)}
+  #title .sub{font-size:21px;margin:10px 0 22px;opacity:.95;font-weight:600;text-align:center}
+  #title .cast{display:flex;gap:16px;margin-bottom:24px;flex-wrap:wrap;justify-content:center}
+  #title .card{background:rgba(255,255,255,.12);backdrop-filter:blur(6px);border:2px solid rgba(255,255,255,.25);border-radius:18px;padding:12px 18px;text-align:center;width:170px}
+  #title .card b{font-size:20px;display:block}
+  #title .card span{opacity:.85;font-size:13px;line-height:1.35;display:block;margin-top:4px}
+  #play{font-size:26px;font-weight:800;padding:16px 46px;border-radius:999px;border:none;cursor:pointer;color:#5b2a6e;
+    background:linear-gradient(180deg,#fff,#ffd9b3);box-shadow:0 8px 0 #b85a5a,0 16px 30px rgba(0,0,0,.35);transition:transform .1s}
+  #play:hover:not(:disabled){transform:translateY(-2px) scale(1.03)} #play:disabled{opacity:.7;cursor:wait}
+  #title .controls{margin-top:22px;font-size:14px;opacity:.9;text-align:center;line-height:1.8}
+  #err{position:fixed;left:50%;bottom:20px;transform:translateX(-50%);background:#a8323a;padding:12px 18px;border-radius:12px;z-index:60;max-width:80vw;font-size:14px}
+  #hud{position:fixed;inset:0;pointer-events:none;z-index:10}
+  #panel{position:absolute;top:14px;left:14px;background:rgba(18,14,32,.74);backdrop-filter:blur(6px);border-radius:16px;padding:12px 16px;width:340px;border:1px solid rgba(255,255,255,.12)}
+  #who{display:flex;gap:12px;align-items:center;margin-bottom:8px}
+  #whoPort{width:56px;height:56px;border-radius:50%;border:3px solid #ffc58f;background:#fff}
+  #whoName{font-size:20px;font-weight:800} #whoRole{font-size:12px;opacity:.75}
+  #money{font-weight:800;color:#7dffa8;font-size:18px;text-align:right}
+  #clock{font-size:12px;opacity:.75;text-align:right}
+  #tasks{list-style:none;margin:0;padding:0;font-size:14px}
+  #tasks li{margin:5px 0;line-height:1.3;opacity:.85}
+  #tasks li.done{opacity:.5;text-decoration:line-through}
+  #tasks li.cur{opacity:1;font-weight:700;color:#ffe08a}
+  #tasks li.bonus{font-style:italic}
+  #others{font-size:11.5px;opacity:.6;margin-top:8px}
+  #keys{position:absolute;bottom:12px;left:14px;font-size:12px;opacity:.7;background:rgba(0,0,0,.35);padding:6px 10px;border-radius:10px}
+  #prompt{position:absolute;left:50%;bottom:120px;transform:translateX(-50%);background:rgba(18,14,32,.85);padding:10px 20px;border-radius:999px;font-size:17px;font-weight:600;transition:opacity .2s;white-space:nowrap;border:1px solid rgba(255,255,255,.2)}
+  #toast{position:absolute;left:50%;top:18px;transform:translateX(-50%);background:linear-gradient(180deg,#fff,#fff3e6);color:#3a2240;padding:12px 22px;border-radius:16px;font-size:16px;font-weight:600;transition:opacity .4s;opacity:0;max-width:560px;text-align:center;box-shadow:0 8px 24px rgba(0,0,0,.35)}
+  #toast kbd{background:#5b2a6e;color:#fff}
+  #cartInfo{position:absolute;right:14px;top:14px;background:rgba(31,122,74,.88);padding:10px 14px;border-radius:12px;font-size:14px;max-width:300px}
+  #bubbles{position:fixed;inset:0;pointer-events:none;z-index:12}
+  .bubble{position:absolute;transform:translate(-50%,-100%);background:#fff;color:#222;padding:8px 13px;border-radius:14px;font-size:15px;font-weight:600;max-width:260px;text-align:center;box-shadow:0 4px 14px rgba(0,0,0,.3)}
+  .bubble::after{content:"";position:absolute;left:50%;bottom:-9px;transform:translateX(-50%);border:9px solid transparent;border-top-color:#fff;border-bottom:0}
+  .bubble.angry{background:#ff4d4d;color:#fff;font-size:17px;font-weight:900;animation:shake .12s infinite}
+  .bubble.angry::after{border-top-color:#ff4d4d}
+  @keyframes shake{0%{margin-left:-2px}50%{margin-left:2px}100%{margin-left:-2px}}
+  #dlg{position:fixed;left:50%;bottom:22px;transform:translateX(-50%);width:min(820px,94vw);z-index:20;background:rgba(255,250,244,.97);color:#2a1a30;border-radius:20px;padding:16px 20px 14px 132px;min-height:110px;box-shadow:0 12px 40px rgba(0,0,0,.45);cursor:pointer;box-sizing:border-box}
+  #dlg.call{background:rgba(236,244,255,.97);border:3px solid #5b8cff}
+  #dlg.call::before{content:"📞 CALL";position:absolute;top:-14px;right:22px;background:#5b8cff;color:#fff;font-weight:800;font-size:12px;padding:3px 10px;border-radius:999px}
+  #dlgPortrait{position:absolute;left:16px;top:16px;width:100px;height:100px;border-radius:18px;background:#eee}
+  #dlgName{font-weight:900;font-size:18px;color:#a0405a;margin-bottom:4px}
+  #dlgText{font-size:18px;line-height:1.4}
+  #dlgChoices{display:flex;flex-direction:column;gap:7px;margin-top:10px}
+  .choice{font:inherit;font-size:15.5px;text-align:left;padding:9px 14px;border-radius:12px;border:2px solid #e0c8d8;background:#fff;color:#2a1a30;cursor:pointer}
+  .choice:hover{background:#ffeef5;border-color:#d0709a}
+  .choice b{display:inline-block;background:#5b2a6e;color:#fff;border-radius:6px;padding:0 7px;margin-right:6px}
+  #dlgHint{font-size:12px;opacity:.55;text-align:right;margin-top:6px}
+  #splat{position:fixed;inset:0;pointer-events:none;z-index:15;opacity:0;background:radial-gradient(circle at 40% 45%,rgba(200,71,31,.9) 0 9%,transparent 10%),radial-gradient(circle at 58% 38%,rgba(243,210,122,.9) 0 6%,transparent 7%),radial-gradient(circle at 52% 60%,rgba(200,71,31,.85) 0 12%,transparent 13%),radial-gradient(circle at 30% 70%,rgba(90,158,58,.85) 0 5%,transparent 6%),radial-gradient(circle at 70% 65%,rgba(200,71,31,.8) 0 7%,transparent 8%)}
+  #fade{position:fixed;inset:0;background:#000;opacity:0;pointer-events:none;z-index:35;transition:opacity .45s}
+  .panelUI{position:fixed;z-index:18;background:rgba(18,14,32,.86);backdrop-filter:blur(6px);border-radius:18px;padding:14px 18px;border:1px solid rgba(255,255,255,.15)}
+  #dishUI{left:50%;top:16px;transform:translateX(-50%);width:min(560px,92vw);text-align:center}
+  #dishTitle{font-size:20px;font-weight:800} #dishTip{font-size:14px;opacity:.85;margin:6px 0}
+  .bar{height:12px;background:rgba(255,255,255,.15);border-radius:999px;overflow:hidden} .bar>div{height:100%;background:linear-gradient(90deg,#5fd08a,#b6ffcf);width:0;transition:width .2s}
+  #cookUI{right:14px;top:14px;width:380px;max-height:calc(100vh - 40px);overflow:auto;font-size:14px}
+  #cookUI h3{margin:0 0 6px;font-size:17px;color:#ffc58f}
+  .irow{margin:6px 0} .ilab{display:block;font-size:12px;opacity:.7;text-transform:uppercase;letter-spacing:1px;margin-bottom:3px}
+  .ing{font:inherit;font-size:13px;margin:2px;padding:6px 9px;border-radius:10px;border:none;background:#fff;color:#2a1a30;cursor:pointer}
+  .ing small{display:block;font-size:11px;opacity:.65} .ing.off{opacity:.4} .ing:hover:not(.off){background:#ffe8c8}
+  .none{opacity:.55;font-size:12px}
+  .heat{font:inherit;font-size:13px;margin:2px;padding:6px 10px;border-radius:10px;border:2px solid transparent;background:#3a3050;color:#fff;cursor:pointer} .heat.sel{border-color:#ff8a4a;background:#6a3a2a}
+  .prow{display:flex;align-items:center;gap:8px;margin:5px 0} .prow span{width:120px;font-size:13px} .prow b{width:110px;font-size:12px}
+  .pbar{flex:1;height:10px;background:rgba(255,255,255,.15);border-radius:999px;position:relative;overflow:hidden} .pbar div{height:100%} .pbar i{position:absolute;top:0;bottom:0;width:2px;background:#fff}
+  #calRow{margin:8px 0;font-size:15px}
+  .bigbtn{font:inherit;font-weight:800;font-size:15px;padding:9px 16px;border-radius:999px;border:none;cursor:pointer;margin:4px 4px 0 0}
+  #cookPlate{background:#5fd08a;color:#123} #cookPlate:disabled{opacity:.4;cursor:not-allowed} #cookStop{background:#ddd;color:#333}
+  #cookHelp{font-size:12px;opacity:.7;margin-top:8px}
+  #quizUI{left:50%;top:50%;transform:translate(-50%,-50%);width:min(620px,94vw);text-align:center}
+  #quizTitle{font-size:14px;opacity:.8;margin-bottom:8px} #quizQ{font-size:23px;font-weight:700;margin:14px 0}
+  #quizA{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+  .qa{font:inherit;font-size:16px;padding:12px;border-radius:12px;border:none;background:#fff;color:#2a1a30;cursor:pointer;text-align:left}
+  .qa b{background:#5b2a6e;color:#fff;border-radius:6px;padding:0 7px;margin-right:6px} .qa:hover{background:#ffeedd}
+  .qa.right{background:#5fd08a} .qa.wrong{background:#ff7a7a}
+  .bar>#quizTimer{background:linear-gradient(90deg,#ffd23f,#ff8a4a);transition:none}
+  #chantUI{left:50%;bottom:24px;transform:translateX(-50%);width:min(680px,94vw);text-align:center}
+  #chantText{font-size:26px;font-weight:900;margin-bottom:8px;min-height:34px} #chantText small{font-size:15px;opacity:.7}
+  #chantLane{width:100%;height:80px;border-radius:12px}
+  #chantScore{font-size:14px;opacity:.85;margin-top:6px}
+  #swapUI{position:fixed;inset:0;z-index:25;background:rgba(10,6,20,.55);display:flex;flex-direction:column;align-items:center;justify-content:center}
+  #swapUI h2{margin:0 0 16px;font-size:28px;letter-spacing:2px}
+  #swapCards{display:flex;gap:16px;flex-wrap:wrap;justify-content:center}
+  #swapCards .card{background:rgba(255,255,255,.12);border:3px solid rgba(255,255,255,.25);border-radius:18px;padding:12px;width:150px;text-align:center;cursor:pointer;transition:transform .1s}
+  #swapCards .card:hover{transform:scale(1.05);border-color:#ffc58f} #swapCards .card.cur{border-color:#7dffa8} #swapCards .card.locked{opacity:.45}
+  #swapCards canvas{width:110px;height:110px;border-radius:50%;background:#fff} #swapCards b{display:block;margin-top:6px;font-size:17px} #swapCards small{opacity:.75;font-size:12px}
+  #win{position:fixed;inset:0;z-index:45;display:flex;flex-direction:column;align-items:center;justify-content:center;text-align:center;background:radial-gradient(ellipse at 50% 35%,rgba(255,200,120,.9),rgba(91,42,110,.95))}
+  #win h1{font-size:clamp(40px,7vw,84px);margin:0;filter:drop-shadow(0 6px 0 #7a2d4f)} #winStats{font-size:18px;line-height:1.7;margin:18px}
+  #winClose{font-size:20px;font-weight:800;padding:12px 34px;border-radius:999px;border:none;cursor:pointer;color:#5b2a6e;background:#fff}
+</style>
+</head>
+<body>
+<div id="title">
+  <h1>MOM SIMULATOR</h1>
+  <div class="sub">One family. One very messy room. One very busy Mom. 💐</div>
+  <div class="cast">
+    <div class="card"><b>👩‍⚕️ Mom</b><span>Psychologist. Cook. Cleaner. Hero. Sends the girls off to college.</span></div>
+    <div class="card"><b>🎮 Matthew</b><span>Gamer & CEO of NeuralNest AI. Cold-calls clients, calls Sofya.</span></div>
+    <div class="card"><b>📖 Leah</b><span>Psych major at Westbrook. Complains about Matthew. A lot.</span></div>
+    <div class="card"><b>🌻 Tori</b><span>Biology major at Westbrook. Matthew ate her pasta.</span></div>
+  </div>
+  <button id="play" disabled>Loading…</button>
+  <div id="loading" style="margin-top:10px;font-size:13px;opacity:.8">Building the neighborhood…</div>
+  <div class="controls">
+    <kbd>WASD</kbd> move · <kbd>Shift</kbd> run · mouse look (click to lock, scroll to zoom) · <kbd>E</kbd> interact / hold to clean<br>
+    <kbd>Tab</kbd> or <kbd>1</kbd>-<kbd>4</kbd> swap character · <kbd>P</kbd> phone · <kbd>Space</kbd> continue talking · <kbd>V</kbd> voices on/off · <kbd>M</kbd> mute
+  </div>
+</div>
+<div id="err" class="hidden"></div>
+
+<div id="hud" class="hidden">
+  <div id="panel">
+    <div id="who"><canvas id="whoPort" width="112" height="112"></canvas><div><div id="whoName">Mom</div><div id="whoRole"></div></div><div style="margin-left:auto"><div id="money">$0</div><div id="clock">7:30 AM</div></div></div>
+    <ul id="tasks"></ul>
+    <div id="others"></div>
+  </div>
+  <div id="cartInfo" class="hidden"></div>
+  <div id="prompt" style="opacity:0"></div>
+  <div id="toast"></div>
+  <div id="keys"><kbd>E</kbd> interact · <kbd>Tab</kbd> swap · <kbd>P</kbd> phone · <kbd>V</kbd> voices · <kbd>N</kbd> music · <kbd>M</kbd> mute</div>
+</div>
+<div id="bubbles"></div>
+<div id="splat"></div>
+<div id="fade"></div>
+
+<div id="dlg" class="hidden"><canvas id="dlgPortrait" width="200" height="200"></canvas><div id="dlgName"></div><div id="dlgText"></div><div id="dlgChoices"></div><div id="dlgHint">click / <kbd>Space</kbd> to continue ▸</div></div>
+
+<div id="dishUI" class="panelUI hidden"><div id="dishTitle"></div><div id="dishTip"></div><div class="bar"><div id="dishBar"></div></div><div style="font-size:12px;opacity:.6;margin-top:6px"><kbd>Esc</kbd> to step away from the sink</div></div>
+
+<div id="cookUI" class="panelUI hidden">
+  <h3>🍳 Cooking for Matthew (under 600 cal, make it TASTY)</h3>
+  <div id="fridgeList"></div>
+  <div class="ilab" style="margin-top:8px">Stove heat</div><div id="heatBtns"></div>
+  <div class="ilab" style="margin-top:8px">In the pan</div><div id="panList"></div>
+  <div id="calRow"></div>
+  <button id="cookPlate" class="bigbtn" disabled>🍽️ Plate it up</button><button id="cookStop" class="bigbtn">Step away</button>
+  <div id="cookHelp">Pick one main + one side, then turn on the heat. Hold the mouse and drag in the pan to stir (it cooks faster). Every ingredient has to be fully cooked, but don't burn it! Seasoning makes it tastier.</div>
+</div>
+
+<div id="quizUI" class="panelUI hidden"><div id="quizTitle"></div><div class="bar"><div id="quizTimer"></div></div><div id="quizQ"></div><div id="quizA"></div></div>
+<div id="chantUI" class="panelUI hidden"><div id="chantText"></div><canvas id="chantLane" width="640" height="80"></canvas><div id="chantScore"></div><div style="font-size:12px;opacity:.7">Press <kbd>Space</kbd> when the ✊ reaches the circle!</div></div>
+<div id="seqUI" class="panelUI hidden" style="left:50%;top:50%;transform:translate(-50%,-50%);width:min(520px,92vw);text-align:center"><div id="seqTitle" style="font-size:17px;font-weight:700"></div><div id="seqShow" style="font-size:90px;margin:14px 0;min-height:110px">·</div><div id="seqIn" style="font-size:28px;min-height:36px"></div><div style="margin-top:10px"><button id="sL" class="bigbtn">⬅️</button><button id="sU" class="bigbtn">⬆️</button><button id="sD" class="bigbtn">⬇️</button><button id="sR" class="bigbtn">➡️</button></div></div>
+<div id="aimUI" class="hidden" style="position:fixed;inset:0;z-index:19;cursor:crosshair"><canvas id="aimCanvas"></canvas></div>
+<div id="swapUI" class="hidden"><h2>SWITCH CHARACTER</h2><div id="swapCards"></div><div style="margin-top:14px;opacity:.7;font-size:13px">Press <kbd>1</kbd>-<kbd>4</kbd> or click · <kbd>Tab</kbd> to close</div></div>
+<div id="win" class="hidden"><h1>🕯️ SHABBAT SHALOM! 🕯️</h1><div style="font-size:22px">The whole family made it through the day. You WIN!</div><div id="winStats"></div><button id="winClose">Keep playing</button></div>
+
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+<script>
+  window.addEventListener('error', e => { const el = document.getElementById('err'); el.classList.remove('hidden'); el.textContent = '⚠️ ' + (e.message || 'Error') + (e.filename ? ` (${e.filename.split('/').pop()}:${e.lineno})` : ''); });
+  setTimeout(() => { if (!window.THREE) { const el = document.getElementById('err'); el.classList.remove('hidden'); el.textContent = '⚠️ Could not load the 3D engine. This game needs an internet connection the first time it loads.'; } }, 12000);
+</script>
+<script type="module">
+  import * as THREE from 'three';
+  window.THREE = THREE;
+  const files = ['js/core.js', 'js/world.js', 'js/systems.js', 'js/activities.js', 'js/extras.js', 'js/expr.js', 'js/life.js', 'js/trip.js', 'js/fp.js', 'js/story.js', 'js/phone.js'];
+  (function next(i) { if (i >= files.length) return; const s = document.createElement('script'); s.src = files[i] + '?v=' + Date.now(); s.onload = () => next(i + 1); s.onerror = () => { const el = document.getElementById('err'); el.classList.remove('hidden'); el.textContent = '⚠️ Could not load ' + files[i]; }; document.body.appendChild(s); })(0);
+</script>
+</body>
+</html>

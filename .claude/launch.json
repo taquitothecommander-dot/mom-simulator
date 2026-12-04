@@ -1,0 +1,11 @@
+{
+  "version": "0.0.1",
+  "configurations": [
+    {
+      "name": "mom-simulator",
+      "runtimeExecutable": "powershell",
+      "runtimeArgs": ["-NoProfile", "-ExecutionPolicy", "Bypass", "-File", "C:\\Users\\ALEKSA~1\\AppData\\Local\\Temp\\claude\\s\\230251650482\\scratchpad\\serve.ps1", "-Root", "C:\\Users\\aleksandr\\AppData\\Local\\Claude-Data\\claude_pzs8sxrjxfjjc\\scratch-workspaces\\71169107-a290-4460-a15d-6ac64652b4b1\\d1ec4141-6b81-41c6-980e-f4f4c77000c2\\scratch-2026-12-04-782a24"],
+      "port": 8765
+    }
+  ]
+}
