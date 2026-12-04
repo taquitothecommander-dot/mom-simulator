@@ -219,13 +219,13 @@ for (const o of inter) { const a = o.active; o.active = () => { if (!a()) return
 window.onSendOffDone = () => { actors.leah.unlocked = actors.tori.unlocked = true; };
 function chapterCard(title) { const [a, b] = title.split(' · '); $('chapter').innerHTML = `<div><small>${a}</small>${b}</div>`; $('chapter').style.opacity = 1; sfx.chime?.(); setTimeout(() => $('chapter').style.opacity = 0, 3200); }
 const _doSwap = doSwap;
-doSwap = function (id, force) { const q = Q(); if (!force && q && id !== q.who) { closeSwap(); toast(`🔒 Story mode: it's <b>${actors[q.who].name}</b>'s turn right now.`); sfx.buzzer(); return; } _doSwap(id); };
+// free swapping: any unlocked character, any time (the girls unlock after the send-off)
 function questTick() {
   if (state.won || X.jail) return; let moved = false;
   while (Q() && Q().d()) { qIdx++; moved = true; }
   const q = Q(); if (!q) return;
   if (moved) { sfx.chime?.(); if (q.ch) chapterCard(q.ch); toast(`✅ Quest complete! Next: <b>${q.t()}</b>`, 4.5); }
-  if (q.who !== active.id && (mode === 'walk' || mode === 'drive') && !$('chapter').style.opacity.startsWith('1')) { actors[q.who].unlocked = true; _doSwap(q.who); }
+  if (moved && q.who !== active.id) { actors[q.who].unlocked = true; setTimeout(() => toast(`👉 Next quest is <b>${actors[q.who].name}</b>'s. Press <kbd>TAB</kbd> or <kbd>${['mom', 'matt', 'leah', 'tori'].indexOf(q.who) + 1}</kbd> to swap.`, 5), 4600); }
   if (q === QUESTS.at(-1) && !state.finale && (mode === 'walk' || mode === 'drive')) { state.finale = true; setTimeout(finale, 1500); }
 }
 setInterval(questTick, 600);
@@ -237,3 +237,7 @@ refreshHUD = function () {
   $('others').textContent = ''; $('cartInfo').classList.toggle('hidden', !state.cart.length); $('cartInfo').innerHTML = `🛒 Cart: ${state.cart.map(itemName).join(', ')} — <b>$${cartTotal()}</b>`;
 };
 setTimeout(() => chapterCard(QUESTS[0].ch), 400);
+
+// ---------- the fridge never runs out: it restocks itself ----------
+function restockFridge() { for (const k in ING) if ((inventory[k] || 0) < 60) inventory[k] = 99; }
+restockFridge(); setInterval(restockFridge, 2000);
